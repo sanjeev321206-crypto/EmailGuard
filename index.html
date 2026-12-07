@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EmailGuard — Email Security Analysis</title>
+<style>
+:root {
+  --navy: #14243a;
+  --ink: #202b38;
+  --muted: #697586;
+  --line: #e2e7ed;
+  --paper: #f6f7f8;
+  --white: #ffffff;
+  --blue: #315f91;
+  --green: #18794e;
+  --red: #b42318;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+               BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+header {
+  height: 72px;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(6%, calc((100% - 1120px)/2));
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--navy); color: white;
+  display: grid; place-items: center; font-weight: 700;
+}
+.brand-name { font-size: 18px; font-weight: 700; letter-spacing: -.4px; }
+.header-note { color: var(--muted); font-size: 13px; }
+main { max-width: 920px; margin: 64px auto; padding: 0 22px; }
+.eyebrow {
+  color: var(--blue); font-size: 12px; font-weight: 700;
+  letter-spacing: 1.3px; text-transform: uppercase;
+}
+h1 {
+  margin: 12px 0; color: var(--navy);
+  font-size: clamp(32px, 5vw, 46px);
+  line-height: 1.12; letter-spacing: -1.5px;
+}
+.intro {
+  color: var(--muted); line-height: 1.7;
+  max-width: 650px; margin-bottom: 32px;
+}
+.panel {
+  background: var(--white); border: 1px solid var(--line);
+  border-radius: 13px; padding: 26px;
+  box-shadow: 0 4px 18px rgba(20,36,58,.035);
+}
+.panel h2 { margin: 0 0 7px; font-size: 18px; color: var(--navy); }
+.help { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+textarea {
+  width: 100%; min-height: 220px; resize: vertical;
+  border: 1px solid #d5dce4; border-radius: 8px;
+  padding: 15px; font: inherit; font-size: 14px;
+  line-height: 1.6; outline: none; color: var(--ink);
+}
+textarea:focus, input:focus { border-color: var(--blue); }
+textarea::placeholder { color: #9aa4b2; }
+.actions {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-top: 16px;
+}
+button {
+  border: 0; border-radius: 7px; background: var(--navy);
+  color: white; padding: 12px 19px; font-size: 14px;
+  font-weight: 650; cursor: pointer;
+}
+button:disabled { opacity: .6; cursor: wait; }
+.upload { font-size: 13px; color: var(--muted); }
+input[type=file] { max-width: 220px; font-size: 12px; }
+.status { margin-top: 15px; font-size: 13px; color: var(--muted); }
+.result {
+  display: none; margin-top: 22px; border: 1px solid var(--line);
+  background: white; border-radius: 12px; padding: 23px;
+}
+.result h2 { margin: 0 0 7px; font-size: 20px; }
+.result.spam { border-left: 4px solid var(--red); }
+.result.ham { border-left: 4px solid var(--green); }
+.result.spam h2 { color: var(--red); }
+.result.ham h2 { color: var(--green); }
+.probabilities {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-top: 20px;
+}
+.metric { background: #f7f8fa; border-radius: 8px; padding: 14px; }
+.metric-label { color: var(--muted); font-size: 12px; }
+.metric-value { display: block; margin-top: 6px; font-size: 23px; font-weight: 700; }
+.notice {
+  margin-top: 18px; padding: 13px 15px; border-radius: 8px;
+  background: #f3f5f7; color: var(--muted);
+  font-size: 12px; line-height: 1.6;
+}
+footer {
+  max-width: 920px; margin: 0 auto 35px; padding: 0 22px;
+  color: var(--muted); font-size: 12px; line-height: 1.7;
+}
+@media (max-width: 600px) {
+  header { padding: 0 18px; }
+  .header-note { display: none; }
+  main { margin-top: 38px; }
+  .panel { padding: 18px; }
+  .probabilities { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">E</div>
+    <div class="brand-name">EmailGuard</div>
+  </div>
+  <div class="header-note">Email classification workspace</div>
+</header>
+
+<main>
+  <div class="eyebrow">Email analysis</div>
+  <h1>Know what’s in your inbox.</h1>
+  <p class="intro">
+    Analyse an email with a machine-learning classifier.
+    Paste its contents or upload an email file to receive a
+    spam classification and probability estimates.
+  </p>
+
+  <section class="panel">
+    <h2>Analyse an email</h2>
+    <p class="help">Paste the subject and message body below.</p>
+
+    <textarea id="emailText"
+      placeholder="Subject: Example email&#10;&#10;Paste the email content here..."></textarea>
+
+    <div class="actions">
+      <div class="upload">
+        <label for="emailFile">Or upload an .eml file</label><br>
+        <input id="emailFile" type="file" accept=".eml,message/rfc822">
+      </div>
+      <button id="analyseButton" onclick="analyseEmail()">
+        Analyse email
+      </button>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </section>
+
+  <section id="result" class="result" aria-live="polite">
+    <h2 id="prediction"></h2>
+    <p id="description" class="help"></p>
+    <div class="probabilities">
+      <div class="metric">
+        <span class="metric-label">Spam probability estimate</span>
+        <strong id="spamProbability" class="metric-value"></strong>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Legitimate email probability estimate</span>
+        <strong id="hamProbability" class="metric-value"></strong>
+      </div>
+    </div>
+    <div class="notice" id="notice"></div>
+  </section>
+</main>
+
+<footer>
+  EmailGuard provides machine-learning estimates, not a security guarantee.
+  Do not use the result as the sole basis for opening links, downloading
+  attachments, or sharing sensitive information. Guest submissions are
+  processed for analysis and are not saved by this application.
+</footer>
+
+<script>
+const statusBox = document.getElementById("status");
+const button = document.getElementById("analyseButton");
+const fileInput = document.getElementById("emailFile");
+const textInput = document.getElementById("emailText");
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  if (file) {
+    statusBox.textContent = "Selected: " + file.name;
+  }
+});
+
+async function analyseEmail() {
+  const file = fileInput.files[0];
+  const text = textInput.value.trim();
+
+  if (!file && !text) {
+    statusBox.textContent = "Please paste an email or select an .eml file.";
+    return;
+  }
+
+  button.disabled = true;
+  statusBox.textContent = "Analysing email...";
+  document.getElementById("result").style.display = "none";
+
+  try {
+    let response;
+
+    if (file) {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      response = await fetch("/api/analyze-eml", {
+        method: "POST",
+        body: formData
+      });
+    } else {
+      response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+    }
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to analyse this email.");
+    }
+
+    const result = document.getElementById("result");
+    result.className = "result " +
+      (data.prediction === "Spam" ? "spam" : "ham");
+
+    document.getElementById("prediction").textContent =
+      data.prediction === "Spam" ? "Potential spam detected" :
+      "Classified as not spam";
+
+    document.getElementById("description").textContent =
+      "Classification based on the EmailGuard machine-learning model.";
+
+    document.getElementById("spamProbability").textContent =
+      data.spam_probability + "%";
+
+    document.getElementById("hamProbability").textContent =
+      data.ham_probability + "%";
+
+    document.getElementById("notice").textContent = data.notice;
+    result.style.display = "block";
+    statusBox.textContent = "Analysis complete.";
+  } catch (error) {
+    statusBox.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
